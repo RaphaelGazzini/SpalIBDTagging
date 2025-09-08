@@ -44,6 +44,7 @@ if __name__ == "__main__":
 
     import BufferMemMgr
     bufMgr = task.createSvc("BufferMemMgr")
+    bufMgr.property("TimeWindow").set([0.0-args.time_window, args.time_window]) # in seconds
 
     # alg = task.createAlg("SNiPERToPlainTree/alg_example") 
 

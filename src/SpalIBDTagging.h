@@ -15,6 +15,12 @@
 #include <string>
 #include <map>
 
+#include "EvtNavigator/NavBuffer.h"
+#include "EvtNavigator/EvtNavigator.h"
+#include "EvtNavigator/EvtNavHelper.h"
+#include "Event/OecHeader.h"
+#include "Event/OecEvt.h"
+
 class RecGeomSvc; 
 class CdGeom;
 
@@ -29,6 +35,8 @@ private :
   
   double ComputeLTOF(double pmtid, double evtx, double evty, double evtz);
   double ComputeSTOF(double pmtid, double evtx, double evty, double evtz);
+
+  bool isMuon(JM::NavBuffer::Iterator);
   
 public :
   
@@ -42,7 +50,7 @@ public :
   bool Book_tree();
   void clearAllTrees();	
   bool LoadCalibValues(const std::string& txtFileName);
-  
+
 private :
 
   //Alg Property
@@ -177,7 +185,8 @@ private :
   std::vector<int> m_EventTag;
   int m_WPnHit;
   int m_WPTrigTime;
-
+  int m_TagAlg;
+  
   TTree *m_ntuple6; // reco tree
   double m_TotalPERec;
   int m_NFiredPMT;
@@ -194,6 +203,10 @@ private :
   double RfrIndxLS;
   double RfrIndxWR;
   double c;
+
+  //buffer variables for tag algorithm _________________________________________
+  bool muon_tmp = false;
+  uint64_t last_muon_TimeStamp = 0;
 };
 
 #endif

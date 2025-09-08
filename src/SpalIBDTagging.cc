@@ -344,32 +344,60 @@ bool SpalIBDTagging::execute()
 
 	clearAllTrees(); //Clearing all trees variables
 
-	if(oecevt)
-	{
-        m_oecevt_E = oecevt->getEnergy();
-        m_oecevt_totCharge = oecevt->getTotalCharge();
-        m_oecevt_X = oecevt->getVertexX();
-        m_oecevt_Y = oecevt->getVertexY();
-        m_oecevt_Z = oecevt->getVertexZ();
-        m_mytag = oecevt->getTag();
-        m_EventTag.clear();
-        if((m_mytag & i_pBiPo212pair)== i_pBiPo212pair) m_EventTag.push_back(1);
-        if((m_mytag & i_dBiPo212pair)== i_dBiPo212pair) m_EventTag.push_back(2);
-        if((m_mytag & i_pBiPo214pair)== i_pBiPo214pair) m_EventTag.push_back(3);
-        if((m_mytag & i_dBiPo214pair)== i_dBiPo214pair) m_EventTag.push_back(4);
-        if((m_mytag & i_pIBD)== i_pIBD) m_EventTag.push_back(5);
-        if((m_mytag & i_dIBD)== i_dIBD) m_EventTag.push_back(6);
-        if((m_mytag & i_SingleSE) == i_SingleSE) m_EventTag.push_back(7);
-        if((m_mytag & i_SingleME) == i_SingleME) m_EventTag.push_back(8);
-        if((m_mytag & i_SingleLE) == i_SingleLE) m_EventTag.push_back(9);
-        if((m_mytag & i_pSpallNeutron) == i_pSpallNeutron) m_EventTag.push_back(10);
-        if((m_mytag & i_dSpallNeutron) == i_dSpallNeutron) m_EventTag.push_back(11);
-        if((m_mytag & i_pB12) == i_pB12)  m_EventTag.push_back(12);
-        if((m_mytag & i_dB12) == i_dB12) m_EventTag.push_back(13);
-        if(m_tagsvc->isMuon(oecevt)) m_EventTag.push_back(14);
-        if(m_tagsvc->isWPMuon(oecevt)) m_EventTag.push_back(15);
-	}
+	const auto& timestamp = nav->TimeStamp();
+	int RunNumber = nav->RunID();
+	uint32_t EventNumber = nav->EventID();
+	//std::cout<<"RunNumber "<<RunNumber<<" EventNumber "<<EventNumber<<std::endl;
+	m_iRun = RunNumber;
+	m_EvtID = EventNumber;
+	m_AssembleID = nav->AssembleID();
+	unsigned long long tempTS =  timestamp.GetSec()*1e9 + timestamp.GetNanoSec() ;
+	uint64_t TimeRef_2 =  timestamp.GetSec()*1000000000ULL + timestamp.GetNanoSec() ;
+	unsigned long long TimeStampLPMT = (tempTS&0xFFFFFFFF00000000) ;
 
+	m_TimeStamp = TimeRef_2;
+
+	if(oecevt)
+	  {
+	    m_oecevt_E = oecevt->getEnergy();
+	    m_oecevt_totCharge = oecevt->getTotalCharge();
+	    m_oecevt_X = oecevt->getVertexX();
+	    m_oecevt_Y = oecevt->getVertexY();
+	    m_oecevt_Z = oecevt->getVertexZ();
+	    m_mytag = oecevt->getTag();
+	    m_EventTag.clear();
+	    if((m_mytag & i_pBiPo212pair)== i_pBiPo212pair) m_EventTag.push_back(1);
+	    if((m_mytag & i_dBiPo212pair)== i_dBiPo212pair) m_EventTag.push_back(2);
+	    if((m_mytag & i_pBiPo214pair)== i_pBiPo214pair) m_EventTag.push_back(3);
+	    if((m_mytag & i_dBiPo214pair)== i_dBiPo214pair) m_EventTag.push_back(4);
+	    if((m_mytag & i_pIBD)== i_pIBD) m_EventTag.push_back(5);
+	    if((m_mytag & i_dIBD)== i_dIBD) m_EventTag.push_back(6);
+	    if((m_mytag & i_SingleSE) == i_SingleSE) m_EventTag.push_back(7);
+	    if((m_mytag & i_SingleME) == i_SingleME) m_EventTag.push_back(8);
+	    if((m_mytag & i_SingleLE) == i_SingleLE) m_EventTag.push_back(9);
+	    if((m_mytag & i_pSpallNeutron) == i_pSpallNeutron) m_EventTag.push_back(10);
+	    if((m_mytag & i_dSpallNeutron) == i_dSpallNeutron) m_EventTag.push_back(11);
+	    if((m_mytag & i_pB12) == i_pB12)  m_EventTag.push_back(12);
+	    if((m_mytag & i_dB12) == i_dB12) m_EventTag.push_back(13);
+	    if(m_tagsvc->isMuon(oecevt)) m_EventTag.push_back(14);
+	    if(m_tagsvc->isWPMuon(oecevt)) m_EventTag.push_back(15);
+
+	    if(muon_tmp == false && m_oecevt_totCharge>30000 && m_oecevt_E != -1) {
+	      bool muon_b = isMuon(m_buf->current());
+	      if (muon_b == true) {m_TagAlg = 1; muon_tmp = true; last_muon_TimeStamp = TimeRef_2;}
+	      //muon tag == 1 _______________________________________________________
+	    }
+
+	    if(muon_tmp == true){
+	      std::cout << TimeRef_2 << "true" << std::endl;
+	      if (TimeRef_2 - last_muon_TimeStamp > 5*1e4 && TimeRef_2 - last_muon_TimeStamp < 2*1e6 && m_oecevt_totCharge>3700 && m_oecevt_totCharge<6000 && m_oecevt_E != -1) m_TagAlg = 2;
+	      //spallation neutron tag == 2 _________________________________________
+	      
+	      if (TimeRef_2 - last_muon_TimeStamp > 2*1e6){ muon_tmp = false; last_muon_TimeStamp = 0;} 
+	    }
+
+	  }
+	
 	PMT_R = 35.4; //m
 	LS_R = 17.7; //m
 	RfrIndxLS = 1.5;
@@ -413,19 +441,7 @@ bool SpalIBDTagging::execute()
 		}
 	}
 
-	const auto& timestamp = nav->TimeStamp();
-	int RunNumber = nav->RunID();
-	uint32_t EventNumber = nav->EventID();
-	//std::cout<<"RunNumber "<<RunNumber<<" EventNumber "<<EventNumber<<std::endl;
-	m_iRun = RunNumber;
-	m_EvtID = EventNumber;
-	m_AssembleID = nav->AssembleID();
-	unsigned long long tempTS =  timestamp.GetSec()*1e9 + timestamp.GetNanoSec() ;
-	uint64_t TimeRef_2 =  timestamp.GetSec()*1000000000ULL + timestamp.GetNanoSec() ;
-	unsigned long long TimeStampLPMT = (tempTS&0xFFFFFFFF00000000) ;
-
-	m_TimeStamp = TimeRef_2;
-
+	
 
 	if(simevent && saveSim){
 		const auto& tracks = simevent->getTracksVec();
@@ -559,111 +575,121 @@ bool SpalIBDTagging::execute()
 	double VtzReco=m_oecevt_Z;
 	if(calibeventLPMT){
 
-		std::cout<<"INIT calibevent"<<std::endl;
-		const auto& chhlistLPMT = calibheaderLPMT->event()->calibPMTCol();
-		// std::cout<<"NLPMT Hitted "<<chhlistLPMT.size()<<std::endl;
-		for (auto chit = chhlistLPMT.begin(); chit!=chhlistLPMT.end(); ++chit){
-			auto calib = *chit;
-			unsigned int pmtId = calib->pmtId();
-			Identifier id = Identifier(pmtId);
-			//PmtGeom *pG = m_cdGeom->getPmt(id);
-			int TruePM=CdID::module(id);
-			int CircleNo = CdID::circleNo(id);
-			int PmtType = CdID::pmtType(id);
-
-			SniperPtr<IPMTParamSvc> pmtsvc(getParent(), "PMTParamSvc");
-			double ZZ = pmtsvc->getPMTX(TruePM);
-			//Identifier id = static_cast<Identifier>(it->first);
-			//int pmtid = idservice->id2CopyNo(id);
-			//std::cout<<"TruePM "<<TruePM<<std::endl;
-			m_NbHitLPMTCalib+=calib->size();
-
-			// std::cout<<"DANS CALIB "<<m_iEvt<<" "<<VtxReco<<" "<<VtyReco<<" "<<VtzReco<<std::endl;
-			for(unsigned int j=0;j<calib->size();j++){
-				tempPmtIds.push_back(TruePM);
-				tempCharges.push_back(calib->charge(j));
-				tempCircleNo.push_back(CircleNo);
-				if(PmtType == 1) tempType.push_back("Hamamatsu");
-				else if(PmtType == 2) tempType.push_back("NNVT");
-
-				double timeTOF2 = 0.0;
-				//timeTOF2 = calib->time(j) - ComputeLTOF(TruePM, VtxReco, VtyReco, VtzReco);
-				timeTOF2 = calib->time(j);
-				tempHitTimes.push_back(timeTOF2);
-				//tempHitTimes.push_back(calib->time(j));
-				//m_PmtIdCalib.push_back(TruePM);
-				//m_HitTimeCalib.push_back(calib->time(j));
-				//m_ChargeCalib.push_back(calib->charge(j));
-				ChargeTot+=calib->charge(j);
-				if(ZZ>14000) ChargeTotUp+=calib->charge(j);
-			}
-		}
-		m_ChargeTotLPMT = ChargeTot;
-	}
-	 //std::cout<<"ChargeTot "<<ChargeTot<<std::endl;
-//	 if (ChargeTot > 1000 && ChargeTot < 60000)
-	{
-		m_PmtIdCalib.insert(m_PmtIdCalib.end(), tempPmtIds.begin(), tempPmtIds.end());
-		m_HitTimeCalib.insert(m_HitTimeCalib.end(), tempHitTimes.begin(), tempHitTimes.end());
-		m_ChargeCalib.insert(m_ChargeCalib.end(), tempCharges.begin(), tempCharges.end());
-		m_CircleNo.insert(m_CircleNo.end(), tempCircleNo.begin(), tempCircleNo.end());
-		m_PmtType.insert(m_PmtType.end(), tempType.begin(), tempType.end());
+	  std::cout<<"INIT calibevent"<<std::endl;
+	  const auto& chhlistLPMT = calibheaderLPMT->event()->calibPMTCol();
+	  // std::cout<<"NLPMT Hitted "<<chhlistLPMT.size()<<std::endl;
+	  for (auto chit = chhlistLPMT.begin(); chit!=chhlistLPMT.end(); ++chit){
+	    auto calib = *chit;
+	    unsigned int pmtId = calib->pmtId();
+	    Identifier id = Identifier(pmtId);
+	    //PmtGeom *pG = m_cdGeom->getPmt(id);
+	    int TruePM=CdID::module(id);
+	    int CircleNo = CdID::circleNo(id);
+	    int PmtType = CdID::pmtType(id);
+	    
+	    SniperPtr<IPMTParamSvc> pmtsvc(getParent(), "PMTParamSvc");
+	    double ZZ = pmtsvc->getPMTX(TruePM);
+	    //Identifier id = static_cast<Identifier>(it->first);
+	    //int pmtid = idservice->id2CopyNo(id);
+	    //std::cout<<"TruePM "<<TruePM<<std::endl;
+	    m_NbHitLPMTCalib+=calib->size();
+	    
+	    // std::cout<<"DANS CALIB "<<m_iEvt<<" "<<VtxReco<<" "<<VtyReco<<" "<<VtzReco<<std::endl;
+	    for(unsigned int j=0;j<calib->size();j++)
+	      {
+		tempPmtIds.push_back(TruePM);
+		tempCharges.push_back(calib->charge(j));
+		tempCircleNo.push_back(CircleNo);
+		if(PmtType == 1) tempType.push_back("Hamamatsu");
+		else if(PmtType == 2) tempType.push_back("NNVT");
+		
+		double timeTOF2 = 0.0;
+		//timeTOF2 = calib->time(j) - ComputeLTOF(TruePM, VtxReco, VtyReco, VtzReco);
+		timeTOF2 = calib->time(j);
+		tempHitTimes.push_back(timeTOF2);
+		//tempHitTimes.push_back(calib->time(j));
+		//m_PmtIdCalib.push_back(TruePM);
+		//m_HitTimeCalib.push_back(calib->time(j));
+		//m_ChargeCalib.push_back(calib->charge(j));
+		ChargeTot+=calib->charge(j);
+		if(ZZ>14000) ChargeTotUp+=calib->charge(j);
+	      }
+	  }
+	  m_ChargeTotLPMT = ChargeTot;
 	}
 
-	 ChargeTot=0;
+	//std::cout<<"ChargeTot "<<ChargeTot<<std::endl;
+	//	 if (ChargeTot > 1000 && ChargeTot < 60000)
+	if (m_TagAlg == 2) //only save hits for spallation neutron events
+	  {
+	    m_PmtIdCalib.insert(m_PmtIdCalib.end(), tempPmtIds.begin(), tempPmtIds.end());
+	    m_HitTimeCalib.insert(m_HitTimeCalib.end(), tempHitTimes.begin(), tempHitTimes.end());
+	    m_ChargeCalib.insert(m_ChargeCalib.end(), tempCharges.begin(), tempCharges.end());
+	    m_CircleNo.insert(m_CircleNo.end(), tempCircleNo.begin(), tempCircleNo.end());
+	    m_PmtType.insert(m_PmtType.end(), tempType.begin(), tempType.end());
+	  }
+	
+	ChargeTot=0;
+	tempPmtIds.clear();
+	tempHitTimes.clear();
+	tempCharges.clear();
+	
 	if(calibeventSPMT)
-	{
-		const auto& chhlistSPMT = calibheaderSPMT->event()->calibPMTCol();
-		for (auto cchit = chhlistSPMT.begin(); cchit!=chhlistSPMT.end(); ++cchit) {
-			auto calibSPMT = *cchit;
-
-			IDService* idServ = IDService::getIdServ();
-			idServ->init();
-
-			unsigned int pmtId = calibSPMT->pmtId();
-			Identifier id = Identifier(pmtId);
-			int TruePM=CdID::module(id);
-			int CircleNo = CdID::circleNo(id);
-			TruePM+=20000-17612;
-
-			m_NbHitSPMTCalib+=calibSPMT->size();
-			for(unsigned int j=0;j<calibSPMT->size();j++)
-			{
-				m_PmtIdCalib.push_back(TruePM);
-				double timeTOF2 = 0.0;
-				//timeTOF2 = calibSPMT->time(j) - ComputeSTOF(TruePM, VtxReco, VtyReco, VtzReco);
-				timeTOF2 = calibSPMT->time(j);
-				m_HitTimeCalib.push_back(timeTOF2);
-				//m_HitTimeCalib.push_back(calibSPMT->time(j));
-				double CalibSPMTBackADC = 124.*0.48*calibSPMT->charge(j)+76.;
-				m_ChargeCalib.push_back( CalibSPMTBackADC);
-				ChargeTot+=CalibSPMTBackADC;
-
-				m_CircleNo.push_back(CircleNo);
-				m_PmtType.push_back("SPMT");
-				//m_ChargeCalib.push_back(calibSPMT->charge(j));
-				//ChargeTot+=calibSPMT->charge(j);
-			}
+	  {
+	    const auto& chhlistSPMT = calibheaderSPMT->event()->calibPMTCol();
+	    for (auto cchit = chhlistSPMT.begin(); cchit!=chhlistSPMT.end(); ++cchit) {
+	      auto calibSPMT = *cchit;
+	      
+	      IDService* idServ = IDService::getIdServ();
+	      idServ->init();
+	      
+	      unsigned int pmtId = calibSPMT->pmtId();
+	      Identifier id = Identifier(pmtId);
+	      int TruePM=CdID::module(id);
+	      int CircleNo = CdID::circleNo(id);
+	      TruePM+=20000-17612;
+	      
+	      m_NbHitSPMTCalib+=calibSPMT->size();
+	      for(unsigned int j=0;j<calibSPMT->size();j++)
+		{
+		  tempPmtIds.push_back(TruePM);
+		  double timeTOF2 = 0.0;
+		  //timeTOF2 = calibSPMT->time(j) - ComputeSTOF(TruePM, VtxReco, VtyReco, VtzReco);
+		  timeTOF2 = calibSPMT->time(j);
+		  tempHitTimes.push_back(timeTOF2);
+		  //m_HitTimeCalib.push_back(calibSPMT->time(j));
+		  double CalibSPMTBackADC = 124.*0.48*calibSPMT->charge(j)+76.;
+		  tempCharges.push_back( CalibSPMTBackADC);
+		  ChargeTot+=CalibSPMTBackADC;
+		  //m_ChargeCalib.push_back(calibSPMT->charge(j));
+		  //ChargeTot+=calibSPMT->charge(j);
 		}
-	}
-	 m_ChargeTotSPMT = ChargeTot;
-	 //	std::cout<<"CHARGE SPMT "<<m_ChargeTotSPMT<<std::endl;
+	    }
+	    m_ChargeTotSPMT = ChargeTot;
+	  }
 
+	if (m_TagAlg == 2) //only save hits for neutron spallation events
+	  {
+	    m_PmtIdCalib.insert(m_PmtIdCalib.end(), tempPmtIds.begin(), tempPmtIds.end());
+	    m_HitTimeCalib.insert(m_HitTimeCalib.end(), tempHitTimes.begin(), tempHitTimes.end());
+	    m_ChargeCalib.insert(m_ChargeCalib.end(), tempCharges.begin(), tempCharges.end());
+	  }
+	
 	ChargeTot=0;
 	if(calibeventWP)
-	{
+	  {
 	    const auto& chhlistWP = calibheaderWP->event()->calibPMTCol();
 	    for (auto wphit = chhlistWP.begin(); wphit!=chhlistWP.end(); ++wphit) {
-			auto calibWP = *wphit;
-			m_NbHitWPCalib+=calibWP->size();
-			for(unsigned int j=0;j<calibWP->size();j++){
-				ChargeTot+=calibWP->charge(j);
-		 	}
+	      auto calibWP = *wphit;
+	      m_NbHitWPCalib+=calibWP->size();
+	      for(unsigned int j=0;j<calibWP->size();j++){
+		ChargeTot+=calibWP->charge(j);
+	      }
 	    }
-	}
-	 m_ChargeTotWP = ChargeTot;
+	  }
+	m_ChargeTotWP = ChargeTot;
 	 //std::cout<<"CHARGE WP "<<m_ChargeTotWP<<std::endl;
-
+	
 	if (recevent)
 	{
 		// std::cout << "ADDING REC INFO TO PLAIN" << std::endl;
@@ -737,6 +763,7 @@ bool SpalIBDTagging::Book_tree()
 		m_ntuple->Branch("Edep", &m_Edep);
 		m_ntuple->Branch("Qedep", &m_Qedep);
 	}
+
 	m_ntuple1 = svc->bookTree(*m_par,"Data/Calib", "CalibTree");
 	m_ntuple1->Branch("EntryNb", &m_iEvt, "EntryNb/I");
 	m_ntuple1->Branch("RunNb", &m_iRun,"RunNb/I");
@@ -805,10 +832,11 @@ bool SpalIBDTagging::Book_tree()
 	m_ntuple5->Branch("OECX",&m_oecevt_X,"OECX/D");
 	m_ntuple5->Branch("OECY",&m_oecevt_Y,"OECY/D");
 	m_ntuple5->Branch("OECZ",&m_oecevt_Z,"OECZ/D");
-    m_ntuple5->Branch("OECTag",&m_mytag,"OECTag/I");
+	m_ntuple5->Branch("OECTag",&m_mytag,"OECTag/I");
 	m_ntuple5->Branch("TagEvent",&m_EventTag);
 	m_ntuple5->Branch("WPnHit",&m_WPnHit,"WPnHit/I");
 	m_ntuple5->Branch("WPTrigTime",&m_WPTrigTime,"WPTrigTime/l");
+	m_ntuple5->Branch("TagAlg",&m_TagAlg,"TagAlg/I");
 
 	m_ntuple6 = svc->bookTree(*m_par, "Data/Reco", "Reconstruction Tree");
 	m_ntuple6->Branch("EntryNb", &m_iEvt, "EntryNb/I");
@@ -891,6 +919,7 @@ void SpalIBDTagging::clearAllTrees()
 	m_RecY=0;
 	m_RecZ=0;
 	m_T0=0;
+	m_TagAlg=0;
 
 	PMT_R=0;
 	LS_R=0;
@@ -959,4 +988,42 @@ double SpalIBDTagging::ComputeSTOF(double pmtid, double evtx, double evty, doubl
   double LengthWater = 1e3*PMT_R*costheta - 1e3*sqrt(PMT_R*costheta*PMT_R*costheta - PMT_R*PMT_R + LS_R*LS_R);
 
   return RfrIndxLS*(Dist-LengthWater)*1e6/c + RfrIndxWR*LengthWater*1e6/c;
+}
+
+bool SpalIBDTagging::isMuon(JM::NavBuffer::Iterator navit){
+
+  JM::OecHeader* tHeaderOEC = JM::getHeaderObject<JM::OecHeader>(navit->get());
+  JM::OecEvt* tEventOEC = dynamic_cast<JM::OecEvt*>(tHeaderOEC->event("JM::OecEvt"));
+	
+  const TTimeStamp& ttime = tEventOEC->getTime(); //Time of starting event in OEC
+  uint64_t dttime = 0.0;
+  bool isMuonCandidate = false;
+  
+  std::cout << "\n Muon correlation search ..." << std::endl;
+
+  if (navit == m_buf->begin()) return false;
+  
+  for(JM::NavBuffer::Iterator tmpit = --navit; tmpit != m_buf->begin(); --tmpit){
+
+    JM::OecHeader* bHeaderOEC = JM::getHeaderObject<JM::OecHeader>(tmpit->get());
+    JM::OecEvt* bEventOEC = dynamic_cast<JM::OecEvt*>(bHeaderOEC->event("JM::OecEvt"));
+
+    const TTimeStamp& tmptime = bEventOEC->getTime(); //Time of current event when iterating
+    dttime = ((ttime.GetSec() -  tmptime.GetSec())*1000000000ULL + (ttime.GetNanoSec() - tmptime.GetNanoSec())) * 1e-3; // in us
+
+    double cor_window_WP_CD = 0.5; //500 ns correlation window
+
+    if(tmpit == m_buf->current()) continue;
+
+    if(dttime > cor_window_WP_CD){
+      std::cout << "-- No correlation found !" << std::endl;
+      break;
+    }
+    if (dttime < cor_window_WP_CD && bEventOEC->getTotalCharge() > 400 && bEventOEC->getEnergy() == -1 ){
+      std::cout <<"Muon correlation found !" << std::endl;
+      isMuonCandidate = true;
+      break;
+    }
+  }
+  return isMuonCandidate; 
 }
