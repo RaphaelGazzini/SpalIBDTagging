@@ -5,11 +5,11 @@ import sys
 
 import Sniper
 import argparse 
-import SNiPERToPlainTree
+import SpalIBDTagging
 import Geometry
 
 def get_parser():
-    parser = argparse.ArgumentParser(description="SNiPERToPlainTree module")
+    parser = argparse.ArgumentParser(description="SpalIBDTagging module")
     parser.add_argument("--input", nargs="+", default=["sample_elecsim.root", "sample_calib.root"], help= "input list of file separated by space. Example sample_elecsim.root sample_calib.root")
     parser.add_argument("--input-list", default=None, help= "input file name")
     parser.add_argument("--input-correlations", nargs="+", default = None, help="Name of the correlation files")
@@ -54,7 +54,7 @@ if __name__ == "__main__":
     pmtparamsvc = task.createSvc("PMTParamSvc")
 
 
-    alg = task.createAlg("SNiPERToPlainTree/alg_example")
+    alg = task.createAlg("SpalIBDTagging/alg_example")
     alg.property("enableElec").set(args.enableElec)
     alg.property("enableSim").set(args.enableSim)
     alg.property("savePMTInfo").set(args.savePMTInfo)

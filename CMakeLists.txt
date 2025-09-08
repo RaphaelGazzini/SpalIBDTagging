@@ -1,4 +1,4 @@
-PKG(SNiPERToPlainTree
+PKG(SpalIBDTagging
     DEPENDS
         SimEvent
 	ElecEvent
